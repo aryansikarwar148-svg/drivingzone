@@ -35,10 +35,11 @@ export const ListVehicleSection: React.FC = () => {
     }
 
     setSubmitting(true);
+    let resp: Response;
     try {
-      const resp = await fetch('/api/enquiries', {
+      resp = await fetch('/api/enquiries', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({
           ownerName: ownerName.trim(),
           mobile: mobile.trim(),
@@ -47,18 +48,35 @@ export const ListVehicleSection: React.FC = () => {
           registrationNumber: registrationNumber.trim().toUpperCase(),
         }),
       });
-      const data = await resp.json();
-      if (!resp.ok) {
-        setError(data.error || 'Could not submit your enquiry. Please try again.');
+    } catch {
+      setSubmitting(false);
+      setError('Network error while submitting your enquiry. Please check your internet connection and try again.');
+      return;
+    }
+
+    try {
+      let data: { error?: string; enquiry?: { id?: string } } | null = null;
+      try {
+        data = await resp.json();
+      } catch {
+        data = null;
+      }
+
+      if (!resp.ok || !data?.enquiry) {
+        setError(
+          data?.error ||
+            (resp.status >= 500
+              ? 'Our server is temporarily unavailable. Please try again in a few minutes.'
+              : 'Could not submit your enquiry. Please check your details and try again.'),
+        );
         return;
       }
-      setSubmittedRef(data.enquiry?.id || 'Submitted');
+
+      setSubmittedRef(data.enquiry.id || 'Submitted');
       setOwnerName('');
       setMobile('');
       setModel('');
       setRegistrationNumber('');
-    } catch {
-      setError('Network error while submitting your enquiry. Please try again.');
     } finally {
       setSubmitting(false);
     }
@@ -95,6 +113,11 @@ export const ListVehicleSection: React.FC = () => {
                   <p className="text-sm text-slate-600 max-w-md mx-auto">
                     Thank you! Our local fleet onboarding manager will contact you on your mobile number shortly.
                   </p>
+                  {submittedRef !== 'Submitted' && (
+                    <p className="text-xs text-slate-500 pt-1">
+                      Reference ID: <span className="font-mono text-slate-700">{submittedRef}</span>
+                    </p>
+                  )}
                 </div>
                 <button
                   type="button"

@@ -1,3 +1,7 @@
 [build]
   command = "bun run build"
   publish = "dist"
+
+[dev]
+  command = "npx vite --port 5173"
+  targetPort = 5173
