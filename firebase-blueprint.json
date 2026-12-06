@@ -1,0 +1,146 @@
+{
+  "entities": {
+    "Vehicle": {
+      "title": "Vehicle",
+      "description": "Self-drive car, bike, or scooter available for rent in Gwalior, Indore, or Agra.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "type": { "type": "string", "enum": ["Hatchback", "Sedan", "SUV", "Bike", "Scooter"] },
+        "city": { "type": "string", "enum": ["Gwalior", "Indore", "Agra"] },
+        "seats": { "type": "integer" },
+        "fuel": { "type": "string", "enum": ["Petrol", "Diesel", "CNG", "Electric"] },
+        "gear": { "type": "string", "enum": ["Manual", "Automatic"] },
+        "dailyRate": { "type": "integer" },
+        "deposit": { "type": "integer" },
+        "registrationNumber": { "type": "string", "minLength": 4, "maxLength": 20 },
+        "imageUrl": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "active": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "type", "city", "seats", "fuel", "gear", "dailyRate", "deposit", "registrationNumber", "imageUrl", "active", "updatedAt"]
+    },
+    "AvailabilitySlot": {
+      "title": "AvailabilitySlot",
+      "description": "Non-PII vehicle date lock preventing double booking.",
+      "type": "object",
+      "properties": {
+        "vehicleId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "bookingRef": { "type": "string", "minLength": 4, "maxLength": 32, "pattern": "^[A-Z0-9\\-]+$" },
+        "city": { "type": "string", "enum": ["Gwalior", "Indore", "Agra"] },
+        "pickupDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "returnDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["vehicleId", "bookingRef", "city", "pickupDate", "returnDate", "active", "createdAt"]
+    },
+    "Booking": {
+      "title": "Booking",
+      "description": "Customer vehicle booking with PII strictly restricted to owner or admin.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "bookingRef": { "type": "string", "minLength": 4, "maxLength": 32, "pattern": "^[A-Z0-9\\-]+$" },
+        "vehicleId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "vehicleName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "city": { "type": "string", "enum": ["Gwalior", "Indore", "Agra"] },
+        "pickupDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "returnDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "days": { "type": "integer" },
+        "dailyRate": { "type": "integer" },
+        "rentalAmount": { "type": "integer" },
+        "depositAmount": { "type": "integer" },
+        "totalAmount": { "type": "integer" },
+        "customerName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "customerMobile": { "type": "string", "pattern": "^[6-9]\\d{9}$" },
+        "customerEmail": { "type": "string", "maxLength": 160 },
+        "drivingLicenceNumber": { "type": "string", "minLength": 6, "maxLength": 30 },
+        "status": {
+          "type": "string",
+          "enum": ["Enquiry received", "Confirmed", "Vehicle handed over", "Vehicle returned", "Deposit refunded", "Cancelled"]
+        },
+        "paymentStatus": { "type": "string", "enum": ["Pending", "Paid", "Pay at Pickup"] },
+        "refundStatus": { "type": "string", "enum": ["Not Due", "Pending", "Initiated", "Refunded"] },
+        "refundAmount": { "type": "integer" },
+        "deductionAmount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId", "bookingRef", "vehicleId", "vehicleName", "city",
+        "pickupDate", "returnDate", "days", "dailyRate", "rentalAmount",
+        "depositAmount", "totalAmount", "customerName", "customerMobile",
+        "customerEmail", "drivingLicenceNumber", "status", "paymentStatus",
+        "refundStatus", "refundAmount", "deductionAmount", "createdAt", "updatedAt"
+      ]
+    },
+    "Agreement": {
+      "title": "Agreement",
+      "description": "Signed rental agreement linked to a booking, strictly restricted to owner or admin.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "bookingId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "bookingRef": { "type": "string", "minLength": 4, "maxLength": 32, "pattern": "^[A-Z0-9\\-]+$" },
+        "customerName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "signedAtIst": { "type": "string", "minLength": 10, "maxLength": 64 },
+        "acceptedTerms": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "bookingId", "bookingRef", "customerName", "signedAtIst", "acceptedTerms", "createdAt"]
+    },
+    "OwnerEnquiry": {
+      "title": "OwnerEnquiry",
+      "description": "Vehicle partner listing enquiry submitted by a vehicle owner.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "mobile": { "type": "string", "pattern": "^[6-9]\\d{9}$" },
+        "city": { "type": "string", "enum": ["Gwalior", "Indore", "Agra"] },
+        "model": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "registrationNumber": { "type": "string", "minLength": 4, "maxLength": 20 },
+        "status": { "type": "string", "enum": ["New", "Contacted", "Approved", "Closed"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "ownerName", "mobile", "city", "model", "registrationNumber", "status", "createdAt"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized admin user record for Firestore RBAC.",
+      "type": "object",
+      "properties": {
+        "role": { "type": "string", "enum": ["admin"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/vehicles/{vehicleId}": {
+      "schema": { "$ref": "#/entities/Vehicle" },
+      "description": "Publicly readable fleet catalog; admin-only writes."
+    },
+    "/availability/{slotId}": {
+      "schema": { "$ref": "#/entities/AvailabilitySlot" },
+      "description": "Publicly readable non-PII availability date locks; admin-only writes."
+    },
+    "/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/Booking" },
+      "description": "Private customer bookings with PII; strictly readable/writable by booking owner or admin."
+    },
+    "/agreements/{agreementId}": {
+      "schema": { "$ref": "#/entities/Agreement" },
+      "description": "Signed rental agreements; strictly readable by booking owner or admin."
+    },
+    "/enquiries/{enquiryId}": {
+      "schema": { "$ref": "#/entities/OwnerEnquiry" },
+      "description": "Owner vehicle listing enquiries; strictly readable by creator or admin."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "RBAC admin registry; readable by self/admin, non-writable from client."
+    }
+  }
+}

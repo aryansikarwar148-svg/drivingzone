@@ -1,0 +1,281 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default Deny Everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'aryansikarwar148@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidCity(city) {
+      return city is string && city in ['Gwalior', 'Indore', 'Agra'];
+    }
+
+    function isValidDateString(d) {
+      return d is string && d.size() == 10 && d.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isValidMobile(m) {
+      return m is string && m.size() == 10 && m.matches('^[6-9]\\d{9}$');
+    }
+
+    function isValidBookingRef(ref) {
+      return ref is string && ref.size() >= 4 && ref.size() <= 32 && ref.matches('^[A-Z0-9\\-]+$');
+    }
+
+    // --- Validation Blueprints ---
+    function isValidVehicle(data) {
+      return data.keys().hasAll([
+        'name', 'type', 'city', 'seats', 'fuel', 'gear',
+        'dailyRate', 'deposit', 'registrationNumber', 'imageUrl', 'active', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'name', 'type', 'city', 'seats', 'fuel', 'gear',
+        'dailyRate', 'deposit', 'registrationNumber', 'imageUrl', 'active', 'updatedAt'
+      ]) &&
+      data.name is string && data.name.size() >= 2 && data.name.size() <= 100 &&
+      data.type is string && data.type in ['Hatchback', 'Sedan', 'SUV', 'Bike', 'Scooter'] &&
+      isValidCity(data.city) &&
+      data.seats is int && data.seats >= 1 && data.seats <= 12 &&
+      data.fuel is string && data.fuel in ['Petrol', 'Diesel', 'CNG', 'Electric'] &&
+      data.gear is string && data.gear in ['Manual', 'Automatic'] &&
+      data.dailyRate is int && data.dailyRate >= 100 && data.dailyRate <= 50000 &&
+      data.deposit is int && data.deposit >= 0 && data.deposit <= 100000 &&
+      data.registrationNumber is string && data.registrationNumber.size() >= 4 && data.registrationNumber.size() <= 20 &&
+      data.imageUrl is string && data.imageUrl.size() >= 1 && data.imageUrl.size() <= 300 &&
+      data.active is bool &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidAvailabilitySlot(data) {
+      return data.keys().hasAll([
+        'vehicleId', 'bookingRef', 'city', 'pickupDate', 'returnDate', 'active', 'createdAt'
+      ]) && data.keys().hasOnly([
+        'vehicleId', 'bookingRef', 'city', 'pickupDate', 'returnDate', 'active', 'createdAt'
+      ]) &&
+      isValidId(data.vehicleId) &&
+      isValidBookingRef(data.bookingRef) &&
+      isValidCity(data.city) &&
+      isValidDateString(data.pickupDate) &&
+      isValidDateString(data.returnDate) &&
+      data.active is bool &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidBooking(data) {
+      return data.keys().hasAll([
+        'ownerId', 'bookingRef', 'vehicleId', 'vehicleName', 'city',
+        'pickupDate', 'returnDate', 'days', 'dailyRate', 'rentalAmount',
+        'depositAmount', 'totalAmount', 'customerName', 'customerMobile',
+        'customerEmail', 'drivingLicenceNumber', 'status', 'paymentStatus',
+        'refundStatus', 'refundAmount', 'deductionAmount', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'ownerId', 'bookingRef', 'vehicleId', 'vehicleName', 'city',
+        'pickupDate', 'returnDate', 'days', 'dailyRate', 'rentalAmount',
+        'depositAmount', 'totalAmount', 'customerName', 'customerMobile',
+        'customerEmail', 'drivingLicenceNumber', 'status', 'paymentStatus',
+        'refundStatus', 'refundAmount', 'deductionAmount', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.ownerId) &&
+      isValidBookingRef(data.bookingRef) &&
+      isValidId(data.vehicleId) &&
+      data.vehicleName is string && data.vehicleName.size() >= 2 && data.vehicleName.size() <= 100 &&
+      isValidCity(data.city) &&
+      isValidDateString(data.pickupDate) &&
+      isValidDateString(data.returnDate) &&
+      data.days is int && data.days >= 1 && data.days <= 90 &&
+      data.dailyRate is int && data.dailyRate >= 100 && data.dailyRate <= 50000 &&
+      data.rentalAmount is int && data.rentalAmount >= 100 && data.rentalAmount <= 4500000 &&
+      data.depositAmount is int && data.depositAmount >= 0 && data.depositAmount <= 100000 &&
+      data.totalAmount is int && data.totalAmount == (data.rentalAmount + data.depositAmount) &&
+      data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 100 &&
+      isValidMobile(data.customerMobile) &&
+      data.customerEmail is string && data.customerEmail.size() >= 3 && data.customerEmail.size() <= 160 &&
+      data.drivingLicenceNumber is string && data.drivingLicenceNumber.size() >= 6 && data.drivingLicenceNumber.size() <= 30 &&
+      data.status is string && data.status in [
+        'Enquiry received', 'Confirmed', 'Vehicle handed over',
+        'Vehicle returned', 'Deposit refunded', 'Cancelled'
+      ] &&
+      data.paymentStatus is string && data.paymentStatus in ['Pending', 'Paid', 'Pay at Pickup'] &&
+      data.refundStatus is string && data.refundStatus in ['Not Due', 'Pending', 'Initiated', 'Refunded'] &&
+      data.refundAmount is int && data.refundAmount >= 0 && data.refundAmount <= 100000 &&
+      data.deductionAmount is int && data.deductionAmount >= 0 && data.deductionAmount <= 100000 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidAgreement(data) {
+      return data.keys().hasAll([
+        'ownerId', 'bookingId', 'bookingRef', 'customerName', 'signedAtIst', 'acceptedTerms', 'createdAt'
+      ]) && data.keys().hasOnly([
+        'ownerId', 'bookingId', 'bookingRef', 'customerName', 'signedAtIst', 'acceptedTerms', 'createdAt'
+      ]) &&
+      isValidId(data.ownerId) &&
+      isValidId(data.bookingId) &&
+      isValidBookingRef(data.bookingRef) &&
+      data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 100 &&
+      data.signedAtIst is string && data.signedAtIst.size() >= 10 && data.signedAtIst.size() <= 64 &&
+      data.acceptedTerms == true &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidOwnerEnquiry(data) {
+      return data.keys().hasAll([
+        'ownerId', 'ownerName', 'mobile', 'city', 'model', 'registrationNumber', 'status', 'createdAt'
+      ]) && data.keys().hasOnly([
+        'ownerId', 'ownerName', 'mobile', 'city', 'model', 'registrationNumber', 'status', 'createdAt'
+      ]) &&
+      isValidId(data.ownerId) &&
+      data.ownerName is string && data.ownerName.size() >= 2 && data.ownerName.size() <= 100 &&
+      isValidMobile(data.mobile) &&
+      isValidCity(data.city) &&
+      data.model is string && data.model.size() >= 2 && data.model.size() <= 100 &&
+      data.registrationNumber is string && data.registrationNumber.size() >= 4 && data.registrationNumber.size() <= 20 &&
+      data.status is string && data.status in ['New', 'Contacted', 'Approved', 'Closed'] &&
+      data.createdAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // 1. Public Fleet Catalog (No PII)
+    match /vehicles/{vehicleId} {
+      allow get: if isValidId(vehicleId);
+      allow list: if true;
+      allow create: if isVerifiedUser() && isValidId(vehicleId) && isValidVehicle(incoming()) &&
+        incoming().updatedAt == request.time && isAdmin();
+      allow update: if isVerifiedUser() && isValidId(vehicleId) && isValidVehicle(incoming()) &&
+        incoming().updatedAt == request.time && isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'type', 'city', 'seats', 'fuel', 'gear',
+          'dailyRate', 'deposit', 'registrationNumber', 'imageUrl', 'active', 'updatedAt'
+        ]);
+      allow delete: if isVerifiedUser() && isValidId(vehicleId) && isAdmin();
+    }
+
+    // 2. Non-PII Availability Slots
+    match /availability/{slotId} {
+      allow get: if isValidId(slotId);
+      allow list: if true;
+      allow create: if isVerifiedUser() && isValidId(slotId) && isValidAvailabilitySlot(incoming()) &&
+        incoming().createdAt == request.time && isAdmin() &&
+        exists(/databases/$(database)/documents/vehicles/$(incoming().vehicleId));
+      allow update: if isVerifiedUser() && isValidId(slotId) && isValidAvailabilitySlot(incoming()) &&
+        incoming().createdAt == existing().createdAt && isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['pickupDate', 'returnDate', 'active']);
+      allow delete: if isVerifiedUser() && isValidId(slotId) && isAdmin();
+    }
+
+    // 3. Bookings (Strict PII Isolation)
+    match /bookings/{bookingId} {
+      allow get: if isVerifiedUser() && isValidId(bookingId) && (
+        existing().ownerId == request.auth.uid || isAdmin()
+      );
+      allow list: if isVerifiedUser() && (
+        resource.data.ownerId == request.auth.uid || isAdmin()
+      );
+      allow create: if isVerifiedUser() && isValidId(bookingId) && isValidBooking(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().status == 'Enquiry received' &&
+        incoming().refundStatus == 'Not Due' &&
+        incoming().refundAmount == 0 &&
+        incoming().deductionAmount == 0 &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/vehicles/$(incoming().vehicleId));
+      allow update: if isVerifiedUser() && isValidId(bookingId) && isValidBooking(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().bookingRef == existing().bookingRef &&
+        incoming().vehicleId == existing().vehicleId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() || (
+            existing().ownerId == request.auth.uid &&
+            existing().status in ['Enquiry received', 'Confirmed'] &&
+            incoming().status == 'Cancelled' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+        );
+      allow delete: if isVerifiedUser() && isValidId(bookingId) && isAdmin();
+    }
+
+    // 4. Signed Rental Agreements (Strict PII Isolation & Relational Sync)
+    match /agreements/{agreementId} {
+      allow get: if isVerifiedUser() && isValidId(agreementId) && (
+        existing().ownerId == request.auth.uid || isAdmin()
+      );
+      allow list: if isVerifiedUser() && (
+        resource.data.ownerId == request.auth.uid || isAdmin()
+      );
+      allow create: if isVerifiedUser() && isValidId(agreementId) && isValidAgreement(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        exists(/databases/$(database)/documents/bookings/$(incoming().bookingId)) &&
+        get(/databases/$(database)/documents/bookings/$(incoming().bookingId)).data.ownerId == request.auth.uid;
+      allow update: if false;
+      allow delete: if isVerifiedUser() && isValidId(agreementId) && isAdmin();
+    }
+
+    // 5. Vehicle Owner Listing Enquiries (Strict PII Isolation)
+    match /enquiries/{enquiryId} {
+      allow get: if isVerifiedUser() && isValidId(enquiryId) && (
+        existing().ownerId == request.auth.uid || isAdmin()
+      );
+      allow list: if isVerifiedUser() && (
+        resource.data.ownerId == request.auth.uid || isAdmin()
+      );
+      allow create: if isVerifiedUser() && isValidId(enquiryId) && isValidOwnerEnquiry(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().status == 'New' &&
+        incoming().createdAt == request.time;
+      allow update: if isVerifiedUser() && isValidId(enquiryId) && isValidOwnerEnquiry(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+      allow delete: if isVerifiedUser() && isValidId(enquiryId) && isAdmin();
+    }
+
+    // 6. RBAC Admin Registry (Non-writable from client)
+    match /admins/{adminUid} {
+      allow get: if isVerifiedUser() && isValidId(adminUid) && (request.auth.uid == adminUid || isAdmin());
+      allow list: if false;
+      allow create, update, delete: if false;
+    }
+
+    // 7. Connection health check path (non-PII read only)
+    match /test/connection {
+      allow get: if true;
+      allow list, write: if false;
+    }
+  }
+}

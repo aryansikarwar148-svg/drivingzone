@@ -1,0 +1,8 @@
+{
+  "name": "DrivingZone Self Rental",
+  "description": "Self-drive car, bike and scooter rental in Gwalior, Indore and Agra, India. Drive Your Way... Your Car, Our Service.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
